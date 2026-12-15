@@ -2,8 +2,7 @@
 // everywhere except over the pet itself.
 //
 // Started by the plugin's host half (`lib/desktop.js`) with a bare-Electron runtime, so this
-// file must not assume anything about DSH: it gets its page URL, its model id and its
-// parent's pid on the command line and owns nothing else.
+// file gets its page URL, model id and parent's pid on the command line.
 //
 // Everything here was measured before it was written (see HANDOFF §12): a transparent
 // always-on-top window renders WebGL with a real alpha channel, can be resized to the whole
@@ -12,6 +11,9 @@ const { app, BrowserWindow, dialog, ipcMain, screen, shell } = require('electron
 const fs = require('node:fs');
 const path = require('node:path');
 const { watchGameVisibility, refreshInputRegion } = require('./game-visibility.cjs');
+const { CREDENTIAL_ENV, installHostAuth } = require('./host-auth.cjs');
+const hostCredential = process.env[CREDENTIAL_ENV];
+delete process.env[CREDENTIAL_ENV];
 
 /** Cursor polling rate. The gaze is smoothed by the idle, so this is about drag latency. */
 const CURSOR_HZ = 60;
@@ -412,6 +414,7 @@ app.whenReady().then(async () => {
      * second of the three fixes the user's freeze report asks for.
      */
     let mouseThrough = null;
+    installHostAuth(win.webContents.session, options.url, hostCredential);
 
     /**
      * Re-assert what a screen-sized topmost window must be, whenever its interactivity changes.
